@@ -18,7 +18,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            bc bison flex libssl-dev libelf-dev cpio lz4 zstd \
+            bc bison flex libssl-dev libelf-dev cpio lz4 zstd ccache \
             python3 rsync curl ca-certificates git gcc-aarch64-linux-gnu
 
       - name: Cache & install AOSP clang-r547379
@@ -36,6 +36,14 @@ jobs:
             | tar -xz -C ~/clang-r547379
           ~/clang-r547379/bin/clang --version
 
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: x6831-k66-ccache-${{ github.sha }}
+          restore-keys: |
+            x6831-k66-ccache-
+
       - name: Clone mt6768-dev 6.6 repos (shallow)
         run: |
           mkdir -p src
@@ -50,7 +58,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p out/kernel-6.6
-          MONOLITHIC=1 bash scripts/build-6.6.sh config kernel dtbs collect 2>&1 | tee out/kernel-6.6/build.log
+          ccache -z && MONOLITHIC=1 bash scripts/build-6.6.sh config kernel dtbs collect && ccache -s 2>&1 | tee out/kernel-6.6/build.log
 
       - name: Upload build artifacts
         if: always()

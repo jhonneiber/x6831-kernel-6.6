@@ -12,6 +12,14 @@ CLANG=${CLANG:-$HOME/clang-r547379}
 JOBS=${JOBS:-$(nproc)}
 
 export PATH=$CLANG/bin:$PATH
+if command -v ccache >/dev/null 2>&1; then
+  export CCACHE_DIR=${CCACHE_DIR:-$HOME/.ccache}
+  export CCACHE_COMPILERCHECK=content
+  export CCACHE_MAXSIZE=4G
+  CC_WRAP=(CC="ccache clang" HOSTCC="ccache clang")
+else
+  CC_WRAP=()
+fi
 export DEVICE_MODULES_REL_DIR=$(realpath --relative-to "$KDIR" "$MDIR")
 export KCONFIG_EXT_PREFIX=$DEVICE_MODULES_REL_DIR/
 export KBUILD_BUILD_USER=${KBUILD_BUILD_USER:-jhonneiber}
@@ -28,6 +36,7 @@ MAKE_ARGS=(
   GKI_DEVICE_MODULES_PATH="$DEVICE_MODULES_PATH"
   DEVCIE_MODULES_INCLUDE="-I$DEVICE_MODULES_PATH/include"
   GKI_DEVCIE_MODULES_INCLUDE="-I$DEVICE_MODULES_PATH/include"
+  "${CC_WRAP[@]}"
   -j"$JOBS"
 )
 
