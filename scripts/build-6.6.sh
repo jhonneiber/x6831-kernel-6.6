@@ -78,13 +78,14 @@ CONN_MODS=(
   "fmradio/Build/mt6631"
 )
 do_conn() {
-  local sym="$KOUT/Module.symvers"
+  local sym=""
+  [ -f "$KOUT/$DEVICE_MODULES_REL_DIR/Module.symvers" ] && sym="$KOUT/$DEVICE_MODULES_REL_DIR/Module.symvers"
   mkdir -p "$CONN_TOP/vendor/mediatek/kernel_modules"
   ln -sfn "$CDIR" "$CONN_TOP/vendor/mediatek/kernel_modules/connectivity"
   for m in "${CONN_MODS[@]}"; do
     read -r dir args <<< "$m"
     # shellcheck disable=SC2086
-    make "${MAKE_ARGS[@]}" M="$CREL/$dir" TOP="$CONN_TOP" $args       KBUILD_EXTRA_SYMBOLS="$sym" modules
+    make "${MAKE_ARGS[@]}" M="$CREL/$dir" TOP="$CONN_TOP" $args       ${sym:+KBUILD_EXTRA_SYMBOLS="$sym"} modules
     [ -f "$KOUT/$CREL/$dir/Module.symvers" ] && sym="$sym $KOUT/$CREL/$dir/Module.symvers"
   done
 }
