@@ -58,7 +58,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p out/kernel-6.6
-          ccache -z && MONOLITHIC=1 bash scripts/build-6.6.sh config kernel dtbs collect && ccache -s 2>&1 | tee out/kernel-6.6/build.log
+          { ccache -z && MONOLITHIC=1 bash scripts/build-6.6.sh config kernel dtbs conn collect && ccache -s; } 2>&1 | tee out/kernel-6.6/build.log
 
       - name: Upload build artifacts
         if: always()

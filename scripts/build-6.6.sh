@@ -66,6 +66,29 @@ do_modules() {
   make "${MAKE_ARGS[@]}" M="$DEVICE_MODULES_REL_DIR" modules
 }
 
+
+CREL=$(realpath --relative-to "$KDIR" "$CDIR")
+CONN_TOP=$OUT/conn-top
+CONN_MODS=(
+  "common"
+  "wlan/adaptor/build/connac1x CONNAC_VER=1_0 MODULE_NAME=wmt_chrdev_wifi"
+  "wlan/core/gen4m MODULE_NAME=wlan_drv_gen4m_6768 SEGMENT=SP"
+  "bt/mt66xx/wmt BT_PLATFORM=connac1x"
+  "gps/gps_stp CONFIG_MTK_GPS_SUPPORT=y"
+  "fmradio/Build/mt6631"
+)
+do_conn() {
+  local sym="$KOUT/Module.symvers"
+  mkdir -p "$CONN_TOP/vendor/mediatek/kernel_modules"
+  ln -sfn "$CDIR" "$CONN_TOP/vendor/mediatek/kernel_modules/connectivity"
+  for m in "${CONN_MODS[@]}"; do
+    read -r dir args <<< "$m"
+    # shellcheck disable=SC2086
+    make "${MAKE_ARGS[@]}" M="$CREL/$dir" TOP="$CONN_TOP" $args       KBUILD_EXTRA_SYMBOLS="$sym" modules
+    [ -f "$KOUT/$CREL/$dir/Module.symvers" ] && sym="$sym $KOUT/$CREL/$dir/Module.symvers"
+  done
+}
+
 do_dtbs() {
   make "${MAKE_ARGS[@]}" dtstree="$DEVICE_MODULES_REL_DIR/arch/arm64/boot/dts" \
     mediatek/mt6768.dtb
